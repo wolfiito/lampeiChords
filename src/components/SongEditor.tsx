@@ -226,7 +226,9 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
                         ) : (
                           <span className="h-3 select-none opacity-0">.</span>
                         )}
-                        <span className="text-zinc-200">{seg.text || ' '}</span>
+                        {/* whitespace-pre: conserva espacios al inicio/fin de cada fragmento.
+                              mantiene la altura cuando el acorde va al final sin letra. */}
+                        <span className="text-zinc-200 whitespace-pre">{seg.text || ' '}</span>
                       </span>
                     ))}
                   </div>
