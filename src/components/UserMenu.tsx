@@ -33,12 +33,12 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onOpenAdmin }) => {
   const roleLabel = user.isSuperadmin ? 'Superadmin' : activeChurch ? ROLE_LABELS[activeChurch.role] : ''
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative min-w-0" ref={menuRef}>
       <button
         type="button"
         onClick={() => setIsOpen(o => !o)}
         title="Cuenta e iglesia"
-        className="flex items-center gap-1.5 bg-zinc-900/90 hover:bg-zinc-800 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-zinc-800 text-xs font-bold text-zinc-300 hover:text-white transition cursor-pointer select-none active:scale-95 shadow-sm max-w-[11rem] sm:max-w-[16rem]"
+        className="flex items-center gap-1.5 bg-zinc-900/90 hover:bg-zinc-800 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-zinc-800 text-xs font-bold text-zinc-300 hover:text-white transition cursor-pointer select-none active:scale-95 shadow-sm max-w-full sm:max-w-[16rem]"
       >
         <Church className={`w-3.5 h-3.5 shrink-0 ${themeConfig.primaryText}`} />
         <span className="truncate">{activeChurch?.churchName || 'Sin iglesia'}</span>

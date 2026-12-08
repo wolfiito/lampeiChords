@@ -141,11 +141,11 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                   alt="Logo Lampei"
                   className="h-8 w-auto object-contain shrink-0"
                 />
-                <span className="font-black text-base text-white">
+                <span className="font-black text-base text-white hidden sm:inline">
                   chords<span className={themeConfig.primaryText}>Lampei</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2.5">
+              <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
                 <ThemeDropdown />
                 {headerExtra}
               </div>
@@ -195,28 +195,28 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
               alt="Logo Lampei"
               className="h-8 sm:h-11 w-auto object-contain shrink-0 drop-shadow-[0_2px_12px_rgba(16,185,129,0.4)] transition-transform hover:scale-105"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 hidden sm:block">
               <span className="font-black text-base sm:text-xl tracking-tight text-white block leading-tight truncate">
                 chords<span className={`transition-colors ${themeConfig.primaryText}`}>Lampei</span>
               </span>
-              <span className="text-[10px] sm:text-[11px] text-zinc-400 font-medium hidden sm:inline">Repertorio Digital & Cifrados</span>
+              <span className="text-[11px] text-zinc-400 font-medium">Repertorio Digital & Cifrados</span>
             </div>
           </div>
 
           {/* Action Buttons: Theme Selector + New Song / New Service Button */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
             <ThemeDropdown />
             {headerExtra}
 
             {!canEdit ? null : libraryTab === 'songs' ? (
               <button
                 onClick={onNewSong}
-                className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 ${themeConfig.primaryButton} text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95 shrink-0`}
+                className={`p-2 sm:px-3.5 sm:py-2 ${themeConfig.primaryButton} text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95 shrink-0`}
                 title="Crear una nueva canción"
+                aria-label="Nueva canción"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">Nueva Canción</span>
-                <span className="sm:hidden">Nueva</span>
               </button>
             ) : (
               <button
@@ -224,12 +224,12 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                   setEditingService(null)
                   setIsServiceModalOpen(true)
                 }}
-                className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 ${themeConfig.primaryButton} text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95 shrink-0`}
+                className={`p-2 sm:px-3.5 sm:py-2 ${themeConfig.primaryButton} text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95 shrink-0`}
                 title={`Crear ${isMasc ? 'un nuevo' : 'una nueva'} ${catLower}`}
+                aria-label={`${catLabel.articleNew} ${catLabel.singular}`}
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">{catLabel.articleNew} {catLabel.singular}</span>
-                <span className="sm:hidden">{catLabel.articleNew}</span>
               </button>
             )}
           </div>
@@ -239,13 +239,13 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
       {/* Main Container */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full flex-1">
         {/* Navigation Tabs: Canciones vs Culto vs Oración (Sin caja desproporcionada ni línea divisoria) */}
-        <div className="flex items-center gap-6 sm:gap-8 mb-4">
+        <div className="flex items-center gap-4 sm:gap-8 mb-4 overflow-x-auto scrollbar-none">
           <button
             onClick={() => {
               setLibraryTab('songs')
               setSelectedServiceDetailId(null)
             }}
-            className={`pb-2 text-sm sm:text-base font-bold transition-all flex items-center gap-2 cursor-pointer relative ${
+            className={`pb-2 text-sm sm:text-base font-bold transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer relative shrink-0 whitespace-nowrap ${
               libraryTab === 'songs'
                 ? `${themeConfig.primaryText}`
                 : 'text-zinc-400 hover:text-zinc-200'
@@ -265,7 +265,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
               onClick={() => {
                 setLibraryTab(cat)
               }}
-              className={`pb-2 text-sm sm:text-base font-bold transition-all flex items-center gap-2 cursor-pointer relative ${
+              className={`pb-2 text-sm sm:text-base font-bold transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer relative shrink-0 whitespace-nowrap ${
                 libraryTab === cat
                   ? `${themeConfig.primaryText}`
                   : 'text-zinc-400 hover:text-zinc-200'
@@ -290,7 +290,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
               type="text"
               placeholder={
                 libraryTab === 'songs'
-                  ? 'Buscar por título, artista o tono (ej. G, C, Alabanza)...'
+                  ? 'Buscar título, artista o tono...'
                   : `Buscar ${catLower} por nombre, fecha o iglesia...`
               }
               value={searchTerm}
