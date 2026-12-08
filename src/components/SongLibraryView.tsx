@@ -37,6 +37,10 @@ interface SongLibraryViewProps {
   onAddSongToService?: (serviceId: string, songId: string) => void
   onRemoveSongFromService?: (serviceId: string, songIndex: number) => void
   onReorderSongsInService?: (serviceId: string, newSongIds: string[]) => void
+  /** Admin de la iglesia activa o superadmin: muestra botones de crear/editar/borrar */
+  canEdit?: boolean
+  /** Contenido extra en el encabezado (menú de usuario / iglesia) */
+  headerExtra?: React.ReactNode
 }
 
 export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
@@ -54,7 +58,9 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
   onDuplicateService,
   onAddSongToService,
   onRemoveSongFromService,
-  onReorderSongsInService
+  onReorderSongsInService,
+  canEdit = false,
+  headerExtra
 }) => {
   const { themeConfig } = useTheme()
   const [libraryTab, setLibraryTab] = useState<'songs' | ServiceCategory>('songs')
@@ -139,13 +145,17 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                   chords<span className={themeConfig.primaryText}>Lampei</span>
                 </span>
               </div>
-              <ThemeDropdown />
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
+                <ThemeDropdown />
+                {headerExtra}
+              </div>
             </div>
           </header>
 
           <ServiceDetailView
             service={currentService}
             songs={songs}
+            canEdit={canEdit}
             onBack={() => setSelectedServiceDetailId(null)}
             onStartService={startIndex => {
               if (onStartServiceSong) {
@@ -196,8 +206,9 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
           {/* Action Buttons: Theme Selector + New Song / New Service Button */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <ThemeDropdown />
+            {headerExtra}
 
-            {libraryTab === 'songs' ? (
+            {!canEdit ? null : libraryTab === 'songs' ? (
               <button
                 onClick={onNewSong}
                 className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 ${themeConfig.primaryButton} text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1 sm:gap-1.5 cursor-pointer active:scale-95 shrink-0`}
@@ -349,7 +360,9 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                 <p className="text-xs sm:text-sm text-zinc-400 mb-6">
                   {searchTerm || selectedTag
                     ? 'Prueba buscando con otros términos o limpiando los filtros.'
-                    : 'Crea tu primera canción o importa tu repertorio existente para comenzar.'}
+                    : canEdit
+                      ? 'Crea tu primera canción o importa tu repertorio existente para comenzar.'
+                      : 'Cuando un administrador agregue canciones, aparecerán aquí.'}
                 </p>
                 {searchTerm || selectedTag ? (
                   <button
@@ -361,7 +374,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                   >
                     Restablecer filtros
                   </button>
-                ) : (
+                ) : canEdit && (
                   <button
                     onClick={onNewSong}
                     className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-lg shadow-emerald-600/30 transition flex items-center gap-2 mx-auto cursor-pointer"
@@ -417,6 +430,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                           <span className="hidden sm:inline">Tocar</span>
                         </button>
 
+                        {canEdit && (<>
                         <button
                           type="button"
                           onClick={() => onEditSong(song.id)}
@@ -447,6 +461,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                        </>)}
                       </div>
                     </div>
                   )
@@ -472,8 +487,11 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                 <p className="text-xs sm:text-sm text-zinc-400 mb-6">
                   {searchTerm
                     ? 'Prueba buscando con otro nombre o fecha.'
-                    : `Crea ${isMasc ? 'un' : 'una'} ${catLower} para ordenar las canciones y pasar entre ellas con un toque.`}
+                    : canEdit
+                      ? `Crea ${isMasc ? 'un' : 'una'} ${catLower} para ordenar las canciones y pasar entre ellas con un toque.`
+                      : `Cuando un administrador ${isMasc ? 'lo' : 'la'} cree, aparecerá aquí.`}
                 </p>
+                {canEdit && (
                 <button
                   onClick={() => {
                     setEditingService(null)
@@ -484,6 +502,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                   <Plus className="w-4 h-4" />
                   <span>Crear {isMasc ? 'Primer' : 'Primera'} {catLabel.singular}</span>
                 </button>
+                )}
               </div>
             ) : (
               <div className="divide-y divide-zinc-800/60 border-y border-zinc-800/60">
@@ -536,6 +555,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                           <span className="hidden sm:inline">{songCount > 0 ? 'Tocar' : 'Ver'}</span>
                         </button>
 
+                        {canEdit && (<>
                         <button
                           type="button"
                           onClick={() => {
@@ -569,6 +589,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
+                        </>)}
                       </div>
                     </div>
                   )

@@ -24,6 +24,8 @@ interface ServiceDetailViewProps {
   onAddSong: (serviceId: string, songId: string) => void
   onRemoveSong: (serviceId: string, songIndex: number) => void
   onReorderSongs: (serviceId: string, newSongIds: string[]) => void
+  /** Solo lectura para músicos: oculta editar, agregar, reordenar y quitar */
+  canEdit?: boolean
 }
 
 export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
@@ -34,7 +36,8 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
   onEditService,
   onAddSong,
   onRemoveSong,
-  onReorderSongs
+  onReorderSongs,
+  canEdit = false
 }) => {
   const { themeConfig } = useTheme()
   const [isPickerOpen, setIsPickerOpen] = useState(false)
@@ -102,13 +105,13 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
             </button>
           )}
 
-          <button
+          {canEdit && <button
             onClick={() => onEditService(service)}
             className="p-2 text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 rounded-xl border border-zinc-800 transition cursor-pointer"
             title={`Editar ${label.singular.toLowerCase()}`}
           >
             <Edit3 className="w-4 h-4" />
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -121,14 +124,14 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
         </div>
 
         {/* Solo el botón + */}
-        <button
+        {canEdit && <button
           onClick={() => setIsPickerOpen(true)}
           className={`p-2 ${themeConfig.primaryButton} text-white rounded-xl shadow transition flex items-center justify-center cursor-pointer active:scale-95`}
           title="Agregar canción"
           aria-label="Agregar canción"
         >
           <Plus className="w-4 h-4" />
-        </button>
+        </button>}
       </div>
 
       {/* Song List (Lista limpia, sin cajas) */}
@@ -139,15 +142,15 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
             {`${label.article === 'el' ? 'Este' : 'Esta'} ${label.singular.toLowerCase()} aún no tiene canciones`}
           </h3>
           <p className="text-xs text-zinc-400 mb-4">
-            Toca el botón + para agregar canciones de tu repertorio.
+            {canEdit ? 'Toca el botón + para agregar canciones de tu repertorio.' : 'Un administrador agregará las canciones.'}
           </p>
-          <button
+          {canEdit && <button
             onClick={() => setIsPickerOpen(true)}
             className={`p-2.5 ${themeConfig.primaryButton} text-white rounded-xl shadow transition inline-flex items-center justify-center cursor-pointer active:scale-95`}
             title="Agregar canción"
           >
             <Plus className="w-5 h-5" />
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="divide-y divide-zinc-800/60 border-y border-zinc-800/60">
@@ -159,12 +162,12 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
                   className="py-2.5 px-2 flex items-center justify-between gap-3 text-zinc-500 text-xs"
                 >
                   <span>Canción eliminada del catálogo ({id})</span>
-                  <button
+                  {canEdit && <button
                     onClick={() => onRemoveSong(service.id, index)}
                     className="p-1 hover:text-rose-400 transition cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </button>}
                 </div>
               )
             }
@@ -198,7 +201,7 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
                 </div>
 
                 {/* Actions: Reorder, Remove */}
-                <div className="flex items-center gap-1 sm:gap-2 shrink-0" onClick={e => e.stopPropagation()}>
+                {canEdit && <div className="flex items-center gap-1 sm:gap-2 shrink-0" onClick={e => e.stopPropagation()}>
                   {/* Reorder Buttons */}
                   <div className="flex items-center">
                     <button
@@ -230,7 +233,7 @@ export const ServiceDetailView: React.FC<ServiceDetailViewProps> = ({
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                </div>
+                </div>}
               </div>
             )
           })}

@@ -11,10 +11,11 @@ function apiDevPlugin(env: Record<string, string>) {
       Object.assign(process.env, env)
 
       server.middlewares.use(async (req: any, res: any, next: any) => {
-        if (req.url && req.url.startsWith('/api/songs')) {
+        const match = req.url?.match(/^\/api\/(songs|services|auth|admin)(?:[/?]|$)/)
+        if (match) {
           try {
-            // @ts-expect-error dynamic import of serverless js handler
-            const { default: handler } = (await import('./api/songs.js')) as any
+            // Carga el handler serverless correspondiente (api/<nombre>.js)
+            const { default: handler } = (await server.ssrLoadModule(`/api/${match[1]}.js`)) as any
             const url = new URL(req.url, `http://${req.headers.host}`)
             req.query = Object.fromEntries(url.searchParams.entries())
 

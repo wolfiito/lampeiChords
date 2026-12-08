@@ -21,6 +21,7 @@ interface SongListProps {
   onDeleteSong: (id: string) => void
   onOpenImportModal?: () => void
   onExportLibrary: () => void
+  canEdit?: boolean
 }
 
 export const SongList: React.FC<SongListProps> = ({
@@ -32,7 +33,8 @@ export const SongList: React.FC<SongListProps> = ({
   onNewSong,
   onDuplicateSong,
   onDeleteSong,
-  onExportLibrary
+  onExportLibrary,
+  canEdit = false
 }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
@@ -79,7 +81,7 @@ export const SongList: React.FC<SongListProps> = ({
         </div>
 
         {/* Action Button: New Song */}
-        <div className="p-3 sm:p-4 border-b border-zinc-800/80">
+        {canEdit && <div className="p-3 sm:p-4 border-b border-zinc-800/80">
           <button
             onClick={() => {
               onNewSong()
@@ -90,7 +92,7 @@ export const SongList: React.FC<SongListProps> = ({
             <Plus className="w-4 h-4" />
             <span>Nueva Canción</span>
           </button>
-        </div>
+        </div>}
 
         {/* Search Input */}
         <div className="px-4 pt-3 pb-2">
@@ -177,7 +179,7 @@ export const SongList: React.FC<SongListProps> = ({
                   </div>
 
                   {/* Actions: Duplicate & Delete */}
-                  <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                  {canEdit && <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
                     <button
                       onClick={e => {
                         e.stopPropagation()
@@ -202,7 +204,7 @@ export const SongList: React.FC<SongListProps> = ({
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               )
             })

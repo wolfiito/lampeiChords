@@ -1,29 +1,21 @@
-import { neon } from '@neondatabase/serverless';
+import { getDb, ensureSchema } from './_lib/db.js';
+import { requireUser, getChurchContext, sendForbidden } from './_lib/auth.js';
 
-function getDb() {
-  const dbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!dbUrl) {
-    throw new Error('Database connection string is missing.');
-  }
-  return neon(dbUrl);
-}
-
+// Canciones = biblioteca GLOBAL.
+// Leer: cualquier usuario con sesión. Crear/editar/borrar: admin de la iglesia activa o superadmin.
 export default async function handler(req, res) {
-  // CORS
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
   try {
     const sql = getDb();
+    await ensureSchema(sql);
+
+    const user = await requireUser(req, res, sql);
+    if (!user) return;
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      const church = getChurchContext(req, user);
+      const canWrite = user.isSuperadmin || church?.role === 'admin';
+      if (!canWrite) return sendForbidden(res, 'Solo un administrador puede modificar canciones');
+    }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
       const { check, summary } = req.query || {};
@@ -170,6 +162,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método no permitido' });
   } catch (error) {
     console.error('API Error:', error);
-    return res.status(500).json({ error: error.message || 'Error en servidor' });
+    return res.status(500).json({ error: 'Error en servidor' });
   }
 }

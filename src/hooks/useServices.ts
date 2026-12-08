@@ -1,22 +1,35 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { ServiceItem } from '../types/service'
+import { apiFetch } from '../lib/api'
+import { SERVICES_CACHE_PREFIX } from '../context/AuthContext'
 
-const SERVICES_STORAGE_KEY = 'chords_services_v1'
 const ACTIVE_SERVICE_KEY = 'chords_active_service_id'
 
-export function useServices() {
-  const [services, setServices] = useState<ServiceItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(SERVICES_STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) return parsed
-      }
-    } catch (e) {
-      console.error('Error reading services from localStorage:', e)
+// Caché local separada por iglesia (cada iglesia tiene sus propios cultos/oraciones)
+const storageKeyFor = (churchId: string | null) => `${SERVICES_CACHE_PREFIX}_${churchId ?? 'none'}`
+
+function readCachedServices(churchId: string | null): ServiceItem[] {
+  try {
+    const stored = localStorage.getItem(storageKeyFor(churchId))
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      if (Array.isArray(parsed)) return parsed
     }
-    return []
-  })
+  } catch (e) {
+    console.error('Error reading services from localStorage:', e)
+  }
+  return []
+}
+
+export function useServices(churchId: string | null, canEdit: boolean) {
+  const [services, setServices] = useState<ServiceItem[]>(() => readCachedServices(churchId))
+  const [loadedChurchId, setLoadedChurchId] = useState<string | null>(churchId)
+
+  // Al cambiar de iglesia, cargar la caché de esa iglesia (ajuste de estado durante render)
+  if (loadedChurchId !== churchId) {
+    setLoadedChurchId(churchId)
+    setServices(readCachedServices(churchId))
+  }
 
   const [activeServiceId, setActiveServiceId] = useState<string | null>(() => {
     try {
@@ -26,16 +39,22 @@ export function useServices() {
     }
   })
 
-  const isFetchingRef = useRef(false)
+  // Iglesia que se está consultando (evita mezclar respuestas si el usuario cambia de iglesia)
+  const fetchingChurchRef = useRef<string | null>(null)
+  const currentChurchRef = useRef<string | null>(churchId)
+  useEffect(() => {
+    currentChurchRef.current = churchId
+  }, [churchId])
 
   // Persist services to localStorage
   useEffect(() => {
+    if (!loadedChurchId) return
     try {
-      localStorage.setItem(SERVICES_STORAGE_KEY, JSON.stringify(services))
+      localStorage.setItem(storageKeyFor(loadedChurchId), JSON.stringify(services))
     } catch (e) {
       console.error('Error saving services to localStorage:', e)
     }
-  }, [services])
+  }, [services, loadedChurchId])
 
   // Persist active service id
   useEffect(() => {
@@ -50,20 +69,21 @@ export function useServices() {
 
   // Sync with cloud (Neon API) in background
   const pullCloudServices = useCallback(async () => {
-    if (isFetchingRef.current) return
-    isFetchingRef.current = true
+    if (!churchId || fetchingChurchRef.current === churchId) return
+    fetchingChurchRef.current = churchId
 
     try {
-      const res = await fetch('/api/services')
+      const res = await apiFetch('/api/services')
       if (!res.ok) return
       const data = await res.json()
 
-      if (data.success && Array.isArray(data.services)) {
+      if (data.success && Array.isArray(data.services) && currentChurchRef.current === churchId) {
         setServices(prev => {
           // Merge by updated_at or include cloud services
           const map = new Map<string, ServiceItem>()
           data.services.forEach((s: ServiceItem) => map.set(s.id, s))
-          prev.forEach(p => {
+          // Solo lectura: la nube es la única fuente de verdad (no conservar copias locales)
+          if (canEdit) prev.forEach(p => {
             const cloud = map.get(p.id)
             if (!cloud || p.updatedAt > cloud.updatedAt) {
               map.set(p.id, p)
@@ -72,12 +92,12 @@ export function useServices() {
           return Array.from(map.values()).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updatedAt - a.updatedAt)
         })
       }
-    } catch (e) {
+    } catch {
       // Offline or network error - gracefully ignore
     } finally {
-      isFetchingRef.current = false
+      if (fetchingChurchRef.current === churchId) fetchingChurchRef.current = null
     }
-  }, [])
+  }, [churchId, canEdit])
 
   // Initial cloud fetch
   useEffect(() => {
@@ -86,10 +106,10 @@ export function useServices() {
 
   // Push service to cloud
   const pushServiceToCloud = async (service: ServiceItem) => {
+    if (!canEdit) return
     try {
-      await fetch('/api/services', {
+      await apiFetch('/api/services', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service })
       })
     } catch (e) {
@@ -99,6 +119,7 @@ export function useServices() {
 
   // Save / Update service
   const saveService = (service: ServiceItem) => {
+    if (!canEdit) return
     const updated: ServiceItem = {
       ...service,
       updatedAt: Date.now()
@@ -117,13 +138,14 @@ export function useServices() {
 
   // Delete service
   const deleteService = async (id: string) => {
+    if (!canEdit) return
     setServices(prev => prev.filter(s => s.id !== id))
     if (activeServiceId === id) {
       setActiveServiceId(null)
     }
 
     try {
-      await fetch(`/api/services?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      await apiFetch(`/api/services?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
     } catch (e) {
       console.warn('Could not delete service from cloud (offline):', e)
     }

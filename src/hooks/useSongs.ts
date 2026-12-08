@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { Song } from '../types/song'
 import { DEFAULT_SONGS } from '../data/defaultSongs'
+import { apiFetch } from '../lib/api'
 
 const STORAGE_KEY = 'acordes_pro_songs_v1'
 const ACTIVE_SONG_KEY = 'acordes_pro_active_song_id'
@@ -21,7 +22,13 @@ function extractYoutubeDirective(content?: string): string | undefined {
   return match ? match[1].trim() : undefined
 }
 
-export function useSongs() {
+export function useSongs(canEdit: boolean) {
+  // Ref para que los callbacks de sincronización (montados una vez) lean el permiso vigente
+  const canEditRef = useRef(canEdit)
+  useEffect(() => {
+    canEditRef.current = canEdit
+  }, [canEdit])
+
   const [songs, setSongs] = useState<Song[]>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
@@ -84,7 +91,7 @@ export function useSongs() {
 
     try {
       setSyncStatus('syncing')
-      const res = await fetch('/api/songs')
+      const res = await apiFetch('/api/songs')
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
 
@@ -97,10 +104,10 @@ export function useSongs() {
           }
         } catch {}
 
-        // Purge any resurrected deleted songs from the cloud in the background
+        // Purge any resurrected deleted songs from the cloud in the background (solo admins)
         data.songs.forEach((s: Song) => {
-          if (deletedIds.has(s.id)) {
-            fetch(`/api/songs?id=${encodeURIComponent(s.id)}`, {
+          if (canEditRef.current && deletedIds.has(s.id)) {
+            apiFetch(`/api/songs?id=${encodeURIComponent(s.id)}`, {
               method: 'DELETE',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ id: s.id })
@@ -140,7 +147,7 @@ export function useSongs() {
     if (isFetchingRef.current) return
 
     try {
-      const res = await fetch('/api/songs?check=1')
+      const res = await apiFetch('/api/songs?check=1')
       if (!res.ok) return
       const data = await res.json()
       if (data.success) {
@@ -219,8 +226,9 @@ export function useSongs() {
   }
 
   const syncSongToCloud = (targetSong: Song) => {
+    if (!canEditRef.current) return
     setSyncStatus('syncing')
-    fetch('/api/songs', {
+    apiFetch('/api/songs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ song: targetSong })
@@ -241,6 +249,7 @@ export function useSongs() {
   }
 
   const saveSong = (songData: Partial<Song> & { id?: string }) => {
+    if (!canEditRef.current) return
     const now = Date.now()
     if (songData.id) {
       try {
@@ -296,6 +305,7 @@ export function useSongs() {
   }
 
   const deleteSong = (id: string) => {
+    if (!canEditRef.current) return
     // 1. Immediately record in persistent deleted tombstones
     try {
       const stored = localStorage.getItem(DELETED_SONGS_KEY)
@@ -316,7 +326,7 @@ export function useSongs() {
     })
 
     // 3. Delete in cloud (robust payload: both query and JSON body)
-    fetch(`/api/songs?id=${encodeURIComponent(id)}`, {
+    apiFetch(`/api/songs?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id })
@@ -334,6 +344,7 @@ export function useSongs() {
   }
 
   const duplicateSong = (id: string) => {
+    if (!canEditRef.current) return
     const target = songs.find(s => s.id === id)
     if (!target) return
     const now = Date.now()
@@ -350,10 +361,11 @@ export function useSongs() {
   }
 
   const resetToDefaults = () => {
+    if (!canEditRef.current) return
     setSongs(DEFAULT_SONGS)
     setActiveSongId(DEFAULT_SONGS[0].id)
     setSyncStatus('syncing')
-    fetch('/api/songs', {
+    apiFetch('/api/songs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ songs: DEFAULT_SONGS })
@@ -365,13 +377,14 @@ export function useSongs() {
   }
 
   const importLibrary = (jsonData: string) => {
+    if (!canEditRef.current) return false
     try {
       const parsed = JSON.parse(jsonData)
       if (Array.isArray(parsed) && parsed.length > 0) {
         setSongs(parsed)
         setActiveSongId(parsed[0].id)
         setSyncStatus('syncing')
-        fetch('/api/songs', {
+        apiFetch('/api/songs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ songs: parsed })

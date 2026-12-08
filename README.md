@@ -47,3 +47,49 @@ npm run dev
 ```bash
 npm run build
 ```
+
+---
+
+## 🔐 Usuarios, Iglesias y Roles
+
+Solo se puede usar la app iniciando sesión. Los usuarios los crea el **superadministrador** desde *Menú de iglesia → Administrar usuarios e iglesias*.
+
+| Rol | Canciones (globales) | Cultos / Oraciones (por iglesia) | Panel de usuarios |
+|---|---|---|---|
+| **Superadmin** | Lee y edita | Todas las iglesias | ✅ |
+| **Admin** | Lee y edita | Lee y edita los de su iglesia | ❌ |
+| **Músico** | Solo lectura | Solo lectura de su iglesia | ❌ |
+
+Un usuario puede pertenecer a varias iglesias con un rol distinto en cada una (p. ej. admin en Morelia y músico en CDMX). El rol que aplica es el de la iglesia seleccionada en el menú.
+
+### Despliegue
+
+La app está en **Vercel**, conectada a este repositorio de GitHub: **cada push a `main` se publica en producción** (https://lampei-chords.vercel.app) y las demás ramas generan una URL de vista previa. La base de datos es **Neon** (Postgres).
+
+### Variables de entorno
+
+Se configuran en Vercel y, para desarrollo, en `.env.local` (**nunca se versiona**; `.gitignore` ya excluye `.env*`):
+
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | Conexión a Neon |
+| `JWT_SECRET` | Firma de las sesiones. Mínimo 32 caracteres aleatorios, p. ej. `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |
+
+### Crear el primer superadmin
+
+**Opción A (recomendada): desde Vercel.** Agrega en *Settings → Environment Variables*:
+
+| Variable | Uso |
+|---|---|
+| `SUPERADMIN_USERNAME` | Nombre de usuario del superadmin (3–32 caracteres: minúsculas, números, `.` `_` `-`) |
+| `SUPERADMIN_PASSWORD` | Contraseña inicial (mín. 8 caracteres) |
+| `SUPERADMIN_NAME` | Opcional |
+| `INITIAL_CHURCH_NAME` / `INITIAL_CHURCH_CITY` | Opcional (default: Lampei CDMX / CDMX) |
+
+En el primer intento de login, **si no existe ningún usuario**, la app crea las tablas, la iglesia inicial (le asigna los cultos y oraciones existentes) y el superadmin. Si ya hay usuarios, estas variables se ignoran. Después del primer login cambia tu contraseña desde el menú y **borra `SUPERADMIN_PASSWORD` de Vercel**.
+
+**Opción B: script local** (también sirve para recuperar el acceso, porque sí sobrescribe la contraseña):
+
+```bash
+node --env-file=.env.local scripts/create-superadmin.mjs
+```
