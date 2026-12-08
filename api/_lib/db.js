@@ -29,6 +29,8 @@ export async function ensureSchema(sql) {
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     )
   `;
+  // Contraseña temporal (asignada por el superadmin): se exige cambiarla en el siguiente login.
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT TRUE`;
   await sql`
     CREATE TABLE IF NOT EXISTS churches (
       id TEXT PRIMARY KEY,

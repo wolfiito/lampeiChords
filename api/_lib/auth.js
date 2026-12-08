@@ -66,7 +66,7 @@ function readCookie(req, name) {
 // Carga el usuario (activo) con sus membresías. El superadmin ve todas las iglesias como admin.
 export async function loadUser(sql, userId) {
   const rows = await sql`
-    SELECT id, username, name, is_superadmin
+    SELECT id, username, name, is_superadmin, must_change_password
     FROM users
     WHERE id = ${userId} AND active = TRUE
   `;
@@ -91,6 +91,7 @@ export async function loadUser(sql, userId) {
     username: u.username,
     name: u.name,
     isSuperadmin: Boolean(u.is_superadmin),
+    mustChangePassword: Boolean(u.must_change_password),
     memberships: memberships.map(m => ({
       churchId: m.church_id,
       churchName: m.church_name,
@@ -112,11 +113,15 @@ export async function getSessionUser(req, sql) {
   }
 }
 
-// Devuelve el usuario o responde 401.
+// Devuelve el usuario o responde 401. Con contraseña temporal responde 403 hasta que la cambie.
 export async function requireUser(req, res, sql) {
   const user = await getSessionUser(req, sql);
   if (!user) {
     res.status(401).json({ error: 'No autenticado' });
+    return null;
+  }
+  if (user.mustChangePassword) {
+    res.status(403).json({ error: 'Debes cambiar tu contraseña', code: 'PASSWORD_CHANGE_REQUIRED' });
     return null;
   }
   return user;

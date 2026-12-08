@@ -77,10 +77,16 @@ export default async function handler(req, res) {
       const rows = await sql`SELECT password_hash FROM users WHERE id = ${user.id}`;
       const ok = rows[0] && (await bcrypt.compare(currentPassword, rows[0].password_hash));
       if (!ok) return res.status(400).json({ error: 'La contraseña actual no es correcta' });
+      if (newPassword === currentPassword) {
+        return res.status(400).json({ error: 'La nueva contraseña debe ser distinta a la actual' });
+      }
 
       const hash = await bcrypt.hash(newPassword, 10);
-      await sql`UPDATE users SET password_hash = ${hash}, updated_at = NOW() WHERE id = ${user.id}`;
-      return res.status(200).json({ success: true });
+      await sql`
+        UPDATE users SET password_hash = ${hash}, must_change_password = FALSE, updated_at = NOW()
+        WHERE id = ${user.id}
+      `;
+      return res.status(200).json({ success: true, user: await loadUser(sql, user.id) });
     }
 
     return res.status(400).json({ error: 'Acción no válida' });

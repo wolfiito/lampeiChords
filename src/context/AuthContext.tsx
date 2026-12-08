@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ChurchRole, Membership, SessionUser } from '../types/auth'
-import { apiJson, setApiChurchId, SESSION_EXPIRED_EVENT } from '../lib/api'
+import { apiJson, setApiChurchId, SESSION_EXPIRED_EVENT, PASSWORD_CHANGE_REQUIRED_EVENT } from '../lib/api'
 
 // Copia local del usuario para que la app abra sin internet (p. ej. en el culto).
 // No contiene contraseñas ni el token: la sesión real vive en una cookie httpOnly.
@@ -21,6 +21,7 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -94,8 +95,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       applyUser(null)
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
-  }, [applyUser])
+    window.addEventListener(PASSWORD_CHANGE_REQUIRED_EVENT, refreshUser)
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+      window.removeEventListener(PASSWORD_CHANGE_REQUIRED_EVENT, refreshUser)
+    }
+  }, [applyUser, refreshUser])
 
   const memberships = useMemo(() => user?.memberships ?? [], [user])
   const activeChurch =
@@ -136,12 +141,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     applyUser(null)
   }, [applyUser])
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const data = await apiJson<{ user: SessionUser }>('/api/auth', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'changePassword', currentPassword, newPassword })
+      })
+      applyUser(data.user)
+    },
+    [applyUser]
+  )
+
   const role = activeChurch?.role ?? null
   const canEdit = Boolean(user?.isSuperadmin) || role === 'admin'
 
   return (
     <AuthContext.Provider
-      value={{ status, user, activeChurch, setActiveChurchId, role, canEdit, login, logout, refreshUser }}
+      value={{ status, user, activeChurch, setActiveChurchId, role, canEdit, login, logout, refreshUser, changePassword }}
     >
       {children}
     </AuthContext.Provider>

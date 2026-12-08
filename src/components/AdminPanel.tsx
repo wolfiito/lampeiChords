@@ -270,13 +270,15 @@ const UserEditor: React.FC<{
       <input
         type="password"
         autoComplete="new-password"
-        placeholder={user ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña inicial (mín. 8)'}
+        placeholder={user ? 'Restablecer contraseña (vacío = no cambiar)' : 'Contraseña temporal (mín. 8)'}
         required={!user}
         minLength={8}
         value={password}
         onChange={e => setPassword(e.target.value)}
         className={inputClass}
       />
+
+      <p className="text-[11px] text-zinc-500 -mt-1">El usuario deberá cambiarla en su siguiente inicio de sesión.</p>
 
       <div className="space-y-1.5 pt-1">
         <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Acceso por iglesia</p>

@@ -88,8 +88,8 @@ export default async function handler(req, res) {
         const id = randomUUID();
         const hash = await bcrypt.hash(password, 10);
         await sql`
-          INSERT INTO users (id, username, name, password_hash, is_superadmin, active)
-          VALUES (${id}, ${username}, ${name}, ${hash}, ${Boolean(body.isSuperadmin)}, TRUE)
+          INSERT INTO users (id, username, name, password_hash, is_superadmin, active, must_change_password)
+          VALUES (${id}, ${username}, ${name}, ${hash}, ${Boolean(body.isSuperadmin)}, TRUE, TRUE)
         `;
         await replaceMemberships(sql, id, normalizeMemberships(body.memberships));
         return res.status(200).json({ success: true, id });
@@ -130,7 +130,11 @@ export default async function handler(req, res) {
               .json({ error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres` });
           }
           const hash = await bcrypt.hash(body.password, 10);
-          await sql`UPDATE users SET password_hash = ${hash}, updated_at = NOW() WHERE id = ${id}`;
+          // Contraseña restablecida por el superadmin: el usuario debe cambiarla al entrar
+          await sql`
+            UPDATE users SET password_hash = ${hash}, must_change_password = TRUE, updated_at = NOW()
+            WHERE id = ${id}
+          `;
         }
         return res.status(200).json({ success: true });
       }

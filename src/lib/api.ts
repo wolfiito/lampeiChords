@@ -8,6 +8,7 @@ export function setApiChurchId(id: string | null) {
 }
 
 export const SESSION_EXPIRED_EVENT = 'chords:session-expired'
+export const PASSWORD_CHANGE_REQUIRED_EVENT = 'chords:password-change-required'
 
 export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
@@ -17,6 +18,13 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   const res = await fetch(input, { ...init, headers, credentials: 'same-origin' })
   if (res.status === 401 && !input.startsWith('/api/auth')) {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
+  if (res.status === 403 && !input.startsWith('/api/auth')) {
+    // p. ej. el superadmin restableció la contraseña mientras la sesión seguía abierta
+    const data = await res.clone().json().catch(() => null)
+    if (data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event(PASSWORD_CHANGE_REQUIRED_EVENT))
+    }
   }
   return res
 }

@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Church, KeyRound, LogOut, ShieldCheck, Check, UserCircle2 } from 'lucide-react'
+import { ChevronDown, Church, LogOut, ShieldCheck, Check, UserCircle2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { ROLE_LABELS } from '../types/auth'
-import { apiJson } from '../lib/api'
 
 interface UserMenuProps {
   onOpenAdmin?: () => void
@@ -13,7 +12,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onOpenAdmin }) => {
   const { user, activeChurch, setActiveChurchId, logout } = useAuth()
   const { themeConfig } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
-  const [isPasswordOpen, setIsPasswordOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -111,16 +109,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onOpenAdmin }) => {
               type="button"
               onClick={() => {
                 setIsOpen(false)
-                setIsPasswordOpen(true)
-              }}
-              className="w-full px-4 py-2 text-left text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
-            >
-              <KeyRound className="w-4 h-4" /> Cambiar contraseña
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false)
                 logout()
               }}
               className="w-full px-4 py-2 text-left text-xs font-semibold text-rose-400 hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
@@ -131,76 +119,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onOpenAdmin }) => {
         </div>
       )}
 
-      {isPasswordOpen && <ChangePasswordModal onClose={() => setIsPasswordOpen(false)} />}
-    </div>
-  )
-}
-
-const ChangePasswordModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { themeConfig } = useTheme()
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    if (newPassword !== confirmPassword) {
-      setError('Las contraseñas nuevas no coinciden')
-      return
-    }
-    setSaving(true)
-    try {
-      await apiJson('/api/auth', {
-        method: 'POST',
-        body: JSON.stringify({ action: 'changePassword', currentPassword, newPassword })
-      })
-      setDone(true)
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const inputClass =
-    'w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm outline-none transition'
-
-  return (
-    <div className="fixed inset-0 z-[60] bg-black/70 flex items-center justify-center px-4" onMouseDown={onClose}>
-      <form
-        onSubmit={submit}
-        onMouseDown={e => e.stopPropagation()}
-        className="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3"
-      >
-        <h2 className="text-base font-bold text-white">Cambiar contraseña</h2>
-        {done ? (
-          <>
-            <p className="text-sm text-zinc-300">Contraseña actualizada.</p>
-            <button type="button" onClick={onClose} className={`w-full py-2 ${themeConfig.primaryButton} rounded-xl text-sm font-bold cursor-pointer`}>
-              Cerrar
-            </button>
-          </>
-        ) : (
-          <>
-            <input type="password" placeholder="Contraseña actual" autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className={inputClass} />
-            <input type="password" placeholder="Nueva contraseña (mín. 8)" autoComplete="new-password" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} className={inputClass} />
-            <input type="password" placeholder="Confirmar nueva contraseña" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className={inputClass} />
-            {error && <p className="text-xs text-rose-400">{error}</p>}
-            <div className="flex gap-2 pt-1">
-              <button type="button" onClick={onClose} className="flex-1 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-bold cursor-pointer">
-                Cancelar
-              </button>
-              <button type="submit" disabled={saving} className={`flex-1 py-2 ${themeConfig.primaryButton} rounded-xl text-sm font-bold cursor-pointer disabled:opacity-60`}>
-                Guardar
-              </button>
-            </div>
-          </>
-        )}
-      </form>
     </div>
   )
 }

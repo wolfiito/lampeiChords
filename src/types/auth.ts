@@ -12,6 +12,8 @@ export interface SessionUser {
   username: string
   name: string
   isSuperadmin: boolean
+  /** Contraseña temporal asignada por el superadmin: debe cambiarla antes de usar la app */
+  mustChangePassword: boolean
   memberships: Membership[]
 }
 

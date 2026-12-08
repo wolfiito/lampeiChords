@@ -60,6 +60,8 @@ Solo se puede usar la app iniciando sesión. Los usuarios los crea el **superadm
 | **Admin** | Lee y edita | Lee y edita los de su iglesia | ❌ |
 | **Músico** | Solo lectura | Solo lectura de su iglesia | ❌ |
 
+Las contraseñas que asigna el superadmin (al crear o restablecer un usuario) son **temporales**: en su siguiente inicio de sesión el usuario debe elegir una nueva antes de poder usar la app.
+
 Un usuario puede pertenecer a varias iglesias con un rol distinto en cada una (p. ej. admin en Morelia y músico en CDMX). El rol que aplica es el de la iglesia seleccionada en el menú.
 
 ### Despliegue
@@ -86,7 +88,7 @@ Se configuran en Vercel y, para desarrollo, en `.env.local` (**nunca se versiona
 | `SUPERADMIN_NAME` | Opcional |
 | `INITIAL_CHURCH_NAME` / `INITIAL_CHURCH_CITY` | Opcional (default: Lampei CDMX / CDMX) |
 
-En el primer intento de login, **si no existe ningún usuario**, la app crea las tablas, la iglesia inicial (le asigna los cultos y oraciones existentes) y el superadmin. Si ya hay usuarios, estas variables se ignoran. Después del primer login cambia tu contraseña desde el menú y **borra `SUPERADMIN_PASSWORD` de Vercel**.
+En el primer intento de login, **si no existe ningún usuario**, la app crea las tablas, la iglesia inicial (le asigna los cultos y oraciones existentes) y el superadmin. Si ya hay usuarios, estas variables se ignoran. En ese primer login la app te obliga a cambiar la contraseña; después **borra `SUPERADMIN_PASSWORD` de Vercel**.
 
 **Opción B: script local** (también sirve para recuperar el acceso, porque sí sobrescribe la contraseña):
 

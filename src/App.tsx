@@ -12,6 +12,7 @@ import { AutoScrollControls } from './components/AutoScrollControls'
 import { LoginScreen } from './components/LoginScreen'
 import { AdminPanel } from './components/AdminPanel'
 import { UserMenu } from './components/UserMenu'
+import { PasswordChangeScreen } from './components/PasswordChangeScreen'
 import { useAuth } from './context/AuthContext'
 import type { Song } from './types/song'
 
@@ -29,6 +30,10 @@ export function App() {
 
   if (status === 'anonymous' || !user) {
     return <LoginScreen />
+  }
+
+  if (user.mustChangePassword) {
+    return <PasswordChangeScreen />
   }
 
   if (!user.isSuperadmin && user.memberships.length === 0) {

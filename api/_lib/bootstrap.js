@@ -36,16 +36,17 @@ export async function upsertSuperadmin(sql, { username, password, name }, { over
   const hash = await bcrypt.hash(password, 10);
   if (overwrite) {
     await sql`
-      INSERT INTO users (id, username, name, password_hash, is_superadmin, active)
-      VALUES (${randomUUID()}, ${username}, ${name}, ${hash}, TRUE, TRUE)
+      INSERT INTO users (id, username, name, password_hash, is_superadmin, active, must_change_password)
+      VALUES (${randomUUID()}, ${username}, ${name}, ${hash}, TRUE, TRUE, TRUE)
       ON CONFLICT (username) DO UPDATE SET
         password_hash = EXCLUDED.password_hash, is_superadmin = TRUE, active = TRUE,
+        must_change_password = TRUE,
         name = EXCLUDED.name, updated_at = NOW()
     `;
   } else {
     await sql`
-      INSERT INTO users (id, username, name, password_hash, is_superadmin, active)
-      VALUES (${randomUUID()}, ${username}, ${name}, ${hash}, TRUE, TRUE)
+      INSERT INTO users (id, username, name, password_hash, is_superadmin, active, must_change_password)
+      VALUES (${randomUUID()}, ${username}, ${name}, ${hash}, TRUE, TRUE, TRUE)
       ON CONFLICT (username) DO NOTHING
     `;
   }
