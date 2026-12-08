@@ -1153,7 +1153,7 @@ export const SongViewer: React.FC<SongViewerProps> = ({
           /* =================================================== */
           /* MODO NORMAL: Con Editar, Guardar PDF, Menú, etc.    */
           /* =================================================== */
-          <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="max-w-6xl mx-auto px-2 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4">
             {/* Left: Brand Logo & Transposition Controls */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {onBackToLibrary && (
@@ -1280,7 +1280,7 @@ export const SongViewer: React.FC<SongViewerProps> = ({
                 type="button"
                 onClick={() => setIsYouTubePlayerOpen(o => !o)}
                 title={effectiveYoutubeUrl ? 'Reproducir audio/video de referencia' : 'Agregar video de YouTube'}
-                className={`px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95 border ${
+                className={`px-2 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition hidden sm:flex items-center gap-1.5 cursor-pointer active:scale-95 border ${
                   isYouTubePlayerOpen
                     ? 'bg-red-600 border-red-500 text-white shadow-md shadow-red-600/30'
                     : effectiveYoutubeUrl
@@ -1298,7 +1298,7 @@ export const SongViewer: React.FC<SongViewerProps> = ({
               <button
                 onClick={() => setIsLocalPrintOpen(true)}
                 title="Guardar como archivo PDF"
-                className={`px-2.5 sm:px-3 py-1.5 ${colorConfig.primaryBadge} font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer`}
+                className={`px-2.5 sm:px-3 py-1.5 ${colorConfig.primaryBadge} font-bold text-xs rounded-xl transition hidden sm:flex items-center gap-1.5 cursor-pointer`}
               >
                 <FileDown className={`w-4 h-4 ${colorConfig.primaryText}`} />
                 <span className="hidden sm:inline">Guardar PDF</span>
@@ -1827,6 +1827,21 @@ export const SongViewer: React.FC<SongViewerProps> = ({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Group 5.4: Guardar PDF (en celular no cabe en la barra superior) */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false)
+                    setIsLocalPrintOpen(true)
+                  }}
+                  className="w-full py-2.5 px-3 bg-zinc-950 hover:bg-zinc-850 text-zinc-200 hover:text-white font-bold text-xs rounded-xl border border-zinc-800 transition flex items-center gap-2 cursor-pointer shadow-sm"
+                >
+                  <FileDown className={`w-4 h-4 ${colorConfig.primaryText}`} />
+                  <span>Guardar PDF</span>
+                </button>
               </div>
 
               {/* Group 5.5: YouTube Reference Video */}
