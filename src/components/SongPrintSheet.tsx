@@ -1,6 +1,7 @@
 import React from 'react'
 import type { ParsedSong, NotationSystem } from '../types/song'
 import { transposeChord } from '../music/musicTheory'
+import { isChordOnlyLine as detectChordOnlyLine } from '../music/chordPro'
 
 interface SongPrintSheetProps {
   parsed: ParsedSong
@@ -157,16 +158,47 @@ export const SongPrintSheet = React.forwardRef<HTMLDivElement, SongPrintSheetPro
             return null
           }
 
-          const hasAnyChords = line.segments?.some(s => !!s.chord)
-          const hasLyrics = line.segments?.some(s => (s.text || '').trim().length > 0)
-          const isChordOnlyLine = hasAnyChords && !hasLyrics
+          const isChordOnlyLine = detectChordOnlyLine(line.segments)
+
+          if (isChordOnlyLine) {
+            // Acordes y notación (//, |, %...) en una sola fila
+            return (
+              <div key={idx} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 my-px py-0.5 break-inside-avoid">
+                {(line.segments || []).flatMap((seg, sIdx) => {
+                  const items: React.ReactNode[] = []
+                  if (seg.chord) {
+                    items.push(
+                      <span
+                        key={`c${sIdx}`}
+                        className="font-sans font-extrabold text-emerald-700"
+                        style={{ fontSize: calculatedChordSize, lineHeight: 1 }}
+                      >
+                        {transposeChord(seg.chord, semitoneShift, preferFlats, notation)}
+                      </span>
+                    )
+                  }
+                  const symbols = (seg.text || '').trim()
+                  if (symbols) {
+                    items.push(
+                      <span
+                        key={`s${sIdx}`}
+                        className="font-sans font-extrabold text-zinc-500 whitespace-pre"
+                        style={{ fontSize: calculatedChordSize, lineHeight: 1 }}
+                      >
+                        {symbols}
+                      </span>
+                    )
+                  }
+                  return items
+                })}
+              </div>
+            )
+          }
 
           return (
             <div
               key={idx}
-              className={`flex flex-wrap items-end my-px font-mono tracking-wide break-inside-avoid ${
-                isChordOnlyLine ? 'gap-3 sm:gap-4 py-0.5' : ''
-              }`}
+              className="flex flex-wrap items-end my-px font-mono tracking-wide break-inside-avoid"
             >
               {line.segments?.map((seg, sIdx) => {
                 const rawChord = seg.chord

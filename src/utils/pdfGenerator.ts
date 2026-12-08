@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import type { ParsedSong, ParsedLine, NotationSystem } from '../types/song'
 import { transposeChord, convertNotation } from '../music/musicTheory'
+import { isChordOnlyLine } from '../music/chordPro'
 import { LOGO_GREEN_BASE64 } from './logoBase64'
 
 export interface GenerateSongPdfOptions {
@@ -162,11 +163,10 @@ function getLineHeight(line: ParsedLine, params: TypographyParams): number {
     return params.emptyStep
   }
   const hasChords = (line.segments || []).some(s => !!s.chord)
-  const hasLyrics = (line.segments || []).some(s => (s.text || '').trim().length > 0)
-  if (hasChords && hasLyrics) {
-    return params.lineStep
-  } else if (hasChords) {
+  if (isChordOnlyLine(line.segments)) {
     return params.chordOnlyStep
+  } else if (hasChords) {
+    return params.lineStep
   } else {
     return params.lyricOnlyStep
   }
@@ -533,25 +533,31 @@ export function generateDirectSongPdf(options: GenerateSongPdfOptions): void {
         if (line.type === 'directive') continue
 
         const hasAnyChords = (line.segments || []).some(s => !!s.chord)
-        const hasLyrics = (line.segments || []).some(s => (s.text || '').trim().length > 0)
+        const chordOnly = isChordOnlyLine(line.segments)
+        // Con acordes y sin ser línea de solo acordes => hay letra real
+        const hasLyrics = !chordOnly
 
-        if (hasAnyChords && !hasLyrics) {
-          // Line has ONLY chords (e.g. Intro or Solo)
+        if (chordOnly) {
+          // Line has ONLY chords (+ notation like //, |, %) e.g. Intro or Solo
           let curX = colX
+          const baseY = currentY + selectedParams.chordSize
+          const gap = 20 * selectedParams.scale
+          doc.setFont('helvetica', 'bold')
+          doc.setFontSize(selectedParams.chordSize)
           for (const seg of line.segments || []) {
-            if (!seg.chord) continue
-            let chordText = transposeChord(seg.chord, semitoneShift, preferFlats, notation)
-            chordText = convertNotation(chordText, notation)
-
-            doc.setFont('helvetica', 'bold')
-            doc.setFontSize(selectedParams.chordSize)
-            doc.setTextColor(4, 120, 87) // emerald-700
-            doc.text(chordText, curX, currentY + selectedParams.chordSize)
-
-            const cWidth = doc.getTextWidth(chordText)
-            const spaceCount = (seg.text || '').replace(/[^\s]/g, '').length
-            const gap = Math.max(20 * selectedParams.scale, (spaceCount || 1) * 14 * selectedParams.scale)
-            curX += cWidth + gap
+            if (seg.chord) {
+              let chordText = transposeChord(seg.chord, semitoneShift, preferFlats, notation)
+              chordText = convertNotation(chordText, notation)
+              doc.setTextColor(4, 120, 87) // emerald-700
+              doc.text(chordText, curX, baseY)
+              curX += doc.getTextWidth(chordText) + gap
+            }
+            const symbols = (seg.text || '').trim()
+            if (symbols) {
+              doc.setTextColor(113, 113, 122) // zinc-500
+              doc.text(symbols, curX, baseY)
+              curX += doc.getTextWidth(symbols) + gap
+            }
           }
           currentY += selectedParams.chordOnlyStep
         } else if (hasAnyChords && hasLyrics) {

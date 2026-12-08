@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { YouTubeIcon } from './YouTubeIcon'
 import type { Song, NotationSystem, ParsedLine, ChordSegment } from '../types/song'
-import { parseChordPro } from '../music/chordPro'
+import { parseChordPro, isChordOnlyLine as detectChordOnlyLine } from '../music/chordPro'
 import { calculateSongTiming, type SectionTiming } from '../music/songTiming'
 import {
   transposeChord,
@@ -158,9 +158,8 @@ const LyricLine: React.FC<LyricLineProps> = React.memo(({
 
   const colorConfig = STAGE_COLORS[stageColor] || STAGE_COLORS.pink
 
-  const hasAnyChords = line.segments?.some(s => !!s.chord)
-  const hasLyrics = line.segments?.some(s => (s.text || '').trim().length > 0)
-  const isChordOnlyLine = hasAnyChords && !hasLyrics
+  // Solo acordes y notación (//, |, %, x2...): una sola fila, símbolos junto a los acordes
+  const isChordOnlyLine = detectChordOnlyLine(line.segments)
 
   const renderedSegments = useMemo(() => {
     return isChordOnlyLine
@@ -218,6 +217,44 @@ const LyricLine: React.FC<LyricLineProps> = React.memo(({
       return () => observer.disconnect()
     }
   }, [renderedSegments, fontSize, isChordOnlyLine])
+
+  if (isChordOnlyLine) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 my-0.5 sm:my-1 py-0.5 max-w-full">
+        {(line.segments || []).flatMap((seg, sIdx) => {
+          const items: React.ReactNode[] = []
+          if (seg.chord) {
+            const chordDisplay = transposeChord(seg.chord, semitoneShift, accidental === 'flat', notation)
+            items.push(
+              <button
+                key={`c${sIdx}`}
+                type="button"
+                onClick={() => onChordClick(chordDisplay)}
+                title={`Ver digitación de ${chordDisplay}`}
+                className={`font-sans font-black text-xs sm:text-sm px-1 py-0.5 leading-tight rounded cursor-pointer transition select-none ${colorConfig.chordClass} ${colorConfig.chordHoverClass}`}
+              >
+                {chordDisplay}
+              </button>
+            )
+          }
+          const symbols = (seg.text || '').trim()
+          if (symbols) {
+            items.push(
+              <span
+                key={`s${sIdx}`}
+                className={`font-sans font-black text-xs sm:text-sm leading-tight whitespace-pre select-none ${
+                  stageMode ? 'text-zinc-300' : 'text-zinc-400'
+                }`}
+              >
+                {symbols}
+              </span>
+            )
+          }
+          return items
+        })}
+      </div>
+    )
+  }
 
   return (
     <div

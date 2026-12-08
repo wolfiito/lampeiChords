@@ -147,6 +147,23 @@ export function parseSectionLine(rawLine: string): { title: string; explicitSec?
   return null
 }
 
+// Texto que no es letra sino notación musical: barras de repetición (//, |, ||:),
+// simile (%), guiones, puntos, paréntesis y repeticiones (x2, 2x).
+const NOTATION_ONLY_RE = /^(?:\s|[/|\\%:.,\-–—()*·•]|x\d+|\d+x)*$/i
+
+export function isNotationOnlyText(text: string | undefined): boolean {
+  return NOTATION_ONLY_RE.test(text || '')
+}
+
+/**
+ * Línea de solo acordes: tiene al menos un acorde y el resto es espacio o notación
+ * (p. ej. "// [C] [Dm] [Bb] [F] //"). Se dibuja en una sola fila, símbolos junto a los acordes.
+ */
+export function isChordOnlyLine(segments: ChordSegment[] | undefined): boolean {
+  if (!segments || segments.length === 0) return false
+  return segments.some(s => !!s.chord) && segments.every(s => isNotationOnlyText(s.text))
+}
+
 /**
  * Parses a ChordPro formatted string into structured song data
  */

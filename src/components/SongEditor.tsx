@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react'
-import { Save, ArrowLeft, Wand2, Eye, EyeOff } from 'lucide-react'
+import { Save, ArrowLeft, Wand2, Eye, EyeOff, BookOpen } from 'lucide-react'
 import { YouTubeIcon } from './YouTubeIcon'
 import type { Song } from '../types/song'
 import { convertTraditionalToChordPro } from '../music/chordConverter'
-import { parseChordPro } from '../music/chordPro'
+import { parseChordPro, isChordOnlyLine } from '../music/chordPro'
 import { useTheme } from '../context/ThemeContext'
+import { SongFormatGuide } from './SongFormatGuide'
 
 interface SongEditorProps {
   song: Song
@@ -23,6 +24,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
   const [youtubeUrl, setYoutubeUrl] = useState<string>(song.youtubeUrl || '')
   const [content, setContent] = useState(song.content)
   const [showPreview, setShowPreview] = useState(true)
+  const [isGuideOpen, setIsGuideOpen] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -69,6 +71,15 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            onClick={() => setIsGuideOpen(true)}
+            title="Cómo escribir acordes, secciones y símbolos"
+            className="px-2.5 sm:px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold rounded-xl border border-zinc-700 transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Guía</span>
+          </button>
+
           <button
             onClick={() => setShowPreview(p => !p)}
             className="px-2.5 sm:px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold rounded-xl border border-zinc-700 transition flex items-center gap-1.5"
@@ -217,6 +228,24 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
                     </div>
                   )
                 }
+                if (isChordOnlyLine(line.segments)) {
+                  // Acordes y notación (//, |, %...) en una sola fila
+                  return (
+                    <div key={idx} className="flex flex-wrap items-center gap-x-3 my-0.5 font-mono text-xs sm:text-sm">
+                      {(line.segments || []).flatMap((seg, sIdx) => {
+                        const symbols = (seg.text || '').trim()
+                        return [
+                          seg.chord && (
+                            <span key={`c${sIdx}`} className={`${themeConfig.chordClass} font-black text-[11px] sm:text-xs`}>{seg.chord}</span>
+                          ),
+                          symbols && (
+                            <span key={`s${sIdx}`} className="text-zinc-400 font-black text-[11px] sm:text-xs whitespace-pre">{symbols}</span>
+                          )
+                        ].filter(Boolean)
+                      })}
+                    </div>
+                  )
+                }
                 return (
                   <div key={idx} className="flex flex-wrap items-end my-0.5 font-mono text-xs sm:text-sm">
                     {line.segments?.map((seg, sIdx) => (
@@ -227,8 +256,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
                           <span className="h-3 select-none opacity-0">.</span>
                         )}
                         {/* whitespace-pre: conserva espacios al inicio/fin de cada fragmento.
-                              mantiene la altura cuando el acorde va al final sin letra. */}
-                        <span className="text-zinc-200 whitespace-pre">{seg.text || ' '}</span>
+                            Espacio duro (\u00A0) mantiene la altura cuando el acorde va al final sin letra. */}
+                        <span className="text-zinc-200 whitespace-pre">{seg.text || '\u00A0'}</span>
                       </span>
                     ))}
                   </div>
@@ -238,6 +267,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
           </div>
         )}
       </div>
+      <SongFormatGuide isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} />
     </div>
   )
 }
