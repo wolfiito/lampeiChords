@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { Save, ArrowLeft, Wand2, Eye, EyeOff, BookOpen } from 'lucide-react'
 import { YouTubeIcon } from './YouTubeIcon'
-import type { Song } from '../types/song'
+import { DEFAULT_SONG_VERSION, SONG_VERSIONS, getSongVersion, type Song, type SongVersion } from '../types/song'
 import { convertTraditionalToChordPro } from '../music/chordConverter'
 import { parseChordPro, isChordOnlyLine } from '../music/chordPro'
 import { useTheme } from '../context/ThemeContext'
@@ -20,7 +20,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
   const [originalKey, setOriginalKey] = useState(song.originalKey)
   const [capo, setCapo] = useState<number>(song.capo || 0)
   const [tempo, setTempo] = useState<number | undefined>(song.tempo)
-  const [tags, setTags] = useState<string>(song.tags ? song.tags.join(', ') : '')
+  const [version, setVersion] = useState<SongVersion>(getSongVersion(song) ?? DEFAULT_SONG_VERSION)
   const [youtubeUrl, setYoutubeUrl] = useState<string>(song.youtubeUrl || '')
   const [content, setContent] = useState(song.content)
   const [showPreview, setShowPreview] = useState(true)
@@ -36,7 +36,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
       currentKey: originalKey,
       capo,
       tempo: tempo ? Number(tempo) : undefined,
-      tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+      tags: [version],
       youtubeUrl: youtubeUrl.trim() || undefined,
       content
     })
@@ -165,14 +165,25 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, onSave, onCancel }
         </div>
 
         <div className="col-span-2 sm:col-span-1 lg:col-span-2">
-          <label className="block text-xs font-semibold text-zinc-400 mb-1">Etiquetas (separadas por coma)</label>
-          <input
-            type="text"
-            value={tags}
-            onChange={e => setTags(e.target.value)}
-            placeholder="Alabanza, Favoritos, Acústico"
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-zinc-500"
-          />
+          <label className="block text-xs font-semibold text-zinc-400 mb-1">Versión</label>
+          <div className="flex gap-1.5" role="radiogroup" aria-label="Versión">
+            {SONG_VERSIONS.map(v => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={version === v}
+                onClick={() => setVersion(v)}
+                className={`flex-1 px-3 py-1.5 rounded-xl text-sm font-bold border transition cursor-pointer ${
+                  version === v
+                    ? `${themeConfig.primaryButton} border-transparent`
+                    : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="col-span-2 sm:col-span-2 lg:col-span-3">

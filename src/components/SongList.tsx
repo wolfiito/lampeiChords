@@ -8,7 +8,7 @@ import {
   X,
   Download
 } from 'lucide-react'
-import type { Song } from '../types/song'
+import { SONG_VERSIONS, type Song } from '../types/song'
 
 interface SongListProps {
   isOpen: boolean
@@ -38,12 +38,6 @@ export const SongList: React.FC<SongListProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
-
-  const allTags = useMemo(() => {
-    const set = new Set<string>()
-    songs.forEach(s => s.tags?.forEach(t => set.add(t)))
-    return Array.from(set)
-  }, [songs])
 
   const filteredSongs = useMemo(() => {
     return songs.filter(s => {
@@ -109,7 +103,7 @@ export const SongList: React.FC<SongListProps> = ({
         </div>
 
         {/* Tag Filters */}
-        {allTags.length > 0 && (
+        {(
           <div className="px-4 py-2 flex items-center gap-1.5 overflow-x-auto scrollbar-none border-b border-zinc-800/50">
             <button
               onClick={() => setSelectedTag(null)}
@@ -119,9 +113,9 @@ export const SongList: React.FC<SongListProps> = ({
                   : 'bg-zinc-800 text-zinc-400 hover:text-white'
               }`}
             >
-              Todos
+              Todas
             </button>
-            {allTags.map(tag => (
+            {SONG_VERSIONS.map(tag => (
               <button
                 key={tag}
                 onClick={() => setSelectedTag(t => (t === tag ? null : tag))}

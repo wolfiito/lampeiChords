@@ -11,7 +11,7 @@ import {
   Tag,
   Calendar
 } from 'lucide-react'
-import type { Song } from '../types/song'
+import { SONG_VERSIONS, getSongVersion, type Song } from '../types/song'
 import type { ServiceItem, ServiceCategory } from '../types/service'
 import { CATEGORY_LABELS, getServiceCategory } from '../types/service'
 import { useTheme } from '../context/ThemeContext'
@@ -71,12 +71,6 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
   const [selectedServiceDetailId, setSelectedServiceDetailId] = useState<string | null>(null)
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false)
   const [editingService, setEditingService] = useState<ServiceItem | null>(null)
-
-  const allTags = useMemo(() => {
-    const set = new Set<string>()
-    songs.forEach(s => s.tags?.forEach(t => set.add(t)))
-    return Array.from(set)
-  }, [songs])
 
   const filteredSongs = useMemo(() => {
     return songs.filter(s => {
@@ -308,7 +302,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
           </div>
 
           {/* Tags Filter Chips (only for Songs tab) */}
-          {libraryTab === 'songs' && allTags.length > 0 && (
+          {libraryTab === 'songs' && (
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pt-0.5">
               <span className="text-xs font-semibold text-zinc-500 flex items-center gap-1 mr-1 shrink-0">
                 <Tag className={`w-3.5 h-3.5 ${themeConfig.primaryText}`} />
@@ -323,7 +317,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
               >
                 Todas ({songs.length})
               </button>
-              {allTags.map(tag => {
+              {SONG_VERSIONS.map(tag => {
                 const count = songs.filter(s => s.tags?.includes(tag)).length
                 const isSelected = selectedTag === tag
                 return (
@@ -336,7 +330,7 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                         : 'bg-zinc-900/60 text-zinc-400 hover:text-white hover:bg-zinc-800'
                     }`}
                   >
-                    #{tag} ({count})
+                    {tag} ({count})
                   </button>
                 )
               })}
@@ -410,9 +404,9 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
                           <span className={`font-medium ${themeConfig.primaryText}`}>
                             {song.artist || 'Artista desconocido'}
                           </span>
-                          {song.tags && song.tags.length > 0 && (
+                          {getSongVersion(song) && (
                             <span className="text-zinc-500 hidden sm:inline">
-                              · {song.tags.slice(0, 2).map(t => `#${t}`).join(' ')}
+                              · {getSongVersion(song) ?? ''}
                             </span>
                           )}
                         </div>

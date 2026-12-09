@@ -14,7 +14,7 @@ import { AdminPanel } from './components/AdminPanel'
 import { UserMenu } from './components/UserMenu'
 import { PasswordChangeScreen } from './components/PasswordChangeScreen'
 import { useAuth } from './context/AuthContext'
-import type { Song } from './types/song'
+import { DEFAULT_SONG_VERSION, type Song } from './types/song'
 
 // Puerta de acceso: sin sesión no se muestra nada del repertorio.
 export function App() {
@@ -103,7 +103,7 @@ function AuthenticatedApp() {
       currentKey: 'C',
       capo: 0,
       tempo: 100,
-      tags: ['Favoritos'],
+      tags: [DEFAULT_SONG_VERSION],
       content: `{title: Nueva Canción}\n{artist: Artista}\n{key: C}\n\n[Intro]\n[C]  [G]  [Am]  [F]\n\n[Verso 1]\nEscribe aquí [C]tu letra con los a[G]cordes entre corchetes.\nCada acorde en [Am]corchetes se ubicará [F]exactamente sobre la sílaba.\n\n[Coro]\n[C]¡Canta con fuerza!\n[G]¡Sube o baja el tono con un clic!\n[Am]  [F]  [C]`,
       createdAt: Date.now(),
       updatedAt: Date.now()

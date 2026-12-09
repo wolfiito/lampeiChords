@@ -49,3 +49,11 @@ export interface ChordFingering {
   barres?: { fromString: number; toString: number; fret: number }[]
   baseFret?: number // Default 1
 }
+
+// Etiquetas permitidas: cada canción es versión completa o corta.
+export const SONG_VERSIONS = ['V.Completa', 'V.Corta'] as const
+export type SongVersion = (typeof SONG_VERSIONS)[number]
+export const DEFAULT_SONG_VERSION: SongVersion = 'V.Completa'
+
+export const getSongVersion = (song: Pick<Song, 'tags'>): SongVersion | null =>
+  SONG_VERSIONS.find(v => song.tags?.includes(v)) ?? null
